@@ -26,13 +26,13 @@ It only depends on three `Protocol` interfaces in `interfaces.py`:
 * `RiskClassifier`
 * `ModelExplainer`
 
-Right now those are backed by scikit-learn and SHAP. If I swapped the model for XGBoost tomorrow, `ScoringService` wouldn't need to change. Only the implementation of `ModelPredictor` would.
+Right now the predictor is backed by an XGBoost classifier (used through its scikit-learn-compatible API and trained with monotonic constraints), and the explainer by SHAP. If I swapped the model for another one tomorrow, `ScoringService` wouldn't need to change. Only the implementation of `ModelPredictor` would.
 
 All the wiring — loading the model, building the SHAP explainer, putting everything together, and handing it to `ScoringService` — happens in one place: `factory_scoring_service.py`, once at FastAPI startup.
 
-Nothing else in the codebase touches `joblib` or `shap` directly.
+Inside the service, only the factory and `ShapTreeExplainer` touch `joblib` or `shap` directly. The training and evaluation scripts live outside the service and use them too.
 
-that's basically the line I wanted to draw between the ML  plumbing and the actual business logic.
+That's basically the line I wanted to draw between the ML plumbing and the actual business logic.
 
 And that same split makes the individual pieces easier to test.
 
@@ -43,9 +43,10 @@ And that same split makes the individual pieces easier to test.
 And `ScoringService` itself can be tested with mock implementations of the three `Protocol`s, just to check that it calls things in the right order and wraps errors properly.
 
 This prevents the creation of a god class. Each separate component is testable on its own, and the ScoringService can also be tested using fakes or mocks.
+
 ## The pieces
 
-* **`SklearnPredictor`** — thin wrapper around a trained sklearn model. Its job is basically to expose `predecir_probabilidad` without leaking the model itself to the rest of the application.
+* **`SklearnPredictor`** — thin wrapper around the trained model (an XGBoost classifier exposed through the scikit-learn API). Its job is basically to expose `predecir_probabilidad` without leaking the model itself to the rest of the application.
 
 * **`RiskClassifier`** — pure business rules. Takes a probability and returns a binary decision (default/no default) plus a risk bucket (BAJA/MEDIA/ALTA) based on configured thresholds. There is deliberately no ML logic here.
 
@@ -68,7 +69,7 @@ The Monte Carlo piece runs separately. It's meant to run once a day over everyth
 
 ## Stack
 
-Python, FastAPI, scikit-learn, SHAP, pandas/numpy, and joblib for model persistence.
+Python, FastAPI, XGBoost, scikit-learn, SHAP, pandas/numpy, and joblib for model persistence.
 
 ## Where this fits in the bigger picture
 
@@ -81,6 +82,7 @@ That portfolio report gets published to RabbitMQ, and a separate Java/Spring Boo
 This service doesn't know anything about users, auth, or persistence. It just scores applications, generates explanations, runs the portfolio simulation, and publishes the results.
 
 It scores, it explains, it simulates, and it hands the result off.
+
 ## Testing Strategy
 
 Testing an ML serving engine can quickly turn into a headache if every test requires loading heavy `.joblib` files or running full SHAP calculations.
@@ -97,15 +99,16 @@ The test suite combines standard `pytest` unit tests, `unittest.mock`, and prope
 
 - **`test_scoring_service.py`** — Tests the orchestration layer. I verify that `predecir` executes `transform → predict → classify → explain` in the expected sequence, that the processed DataFrame is passed correctly between components, and that collaborator failures are exposed as a consistent `RuntimeError` while preserving the original exception through `__cause__`.
 
-- **`test_shap_tree_explainer.py`** — Uses property-based testing to verify that `calcular_impacto` actually returns the top-N features according to absolute SHAP magnitude, including deterministic handling of ties. It also contains a characterization test for a real compatibility issue I found with SHAP: Python's `match/case` pattern `[_, positive_class]` matches lists and tuples, but not `numpy.ndarray`. Newer SHAP versions (≥ 0.45) can return a 3D `ndarray` for binary tree models, causing that branch to be skipped and eventually leading to a pandas-related failure. The test stays there as an early warning if SHAP changes its output format again.
+- **`test_shap_explainer.py`** — Uses property-based testing to verify that `calcular_impacto` actually returns the top-N features according to absolute SHAP magnitude, including deterministic handling of ties. It also contains a characterization test for a real compatibility issue I found with SHAP: Python's `match/case` pattern `[_, positive_class]` matches lists and tuples, but not `numpy.ndarray`. Newer SHAP versions (≥ 0.45) can return a 3D `ndarray` for binary tree models, causing that branch to be skipped and eventually leading to a pandas-related failure. The test stays there as an early warning if SHAP changes its output format again.
 
 - **`test_sklearn_predictor.py`** — Verifies that the positive-class probability is extracted through `predict_proba[:, 1]` and explicitly converted to a native Python `float`, avoiding serialization problems when the result comes from NumPy scalar types such as `np.float32` or `np.float64`.
+
 ## More docs
 
 This README covers the service as a whole. For details on specific pieces:
 
 * `app/processing/README.md` — the preprocessing pipeline
-* `tooling_accesorio/debugger/README.md` — the debugger tooling
+* `tooling accesorio/debugger/README-DEBUGGER.md` — the debugger tooling
 
 ## Rough edges I know about
 
@@ -118,6 +121,7 @@ This README covers the service as a whole. For details on specific pieces:
 * Business rules (decision threshold, risk buckets) live entirely in `RiskClassifier`, separate from the model on purpose. The model gives you a number. Deciding what that number means for the business is a different job, and I wanted that logic to be testable on its own without dragging sklearn into it.
 
 ## How to run it
+
 1. git clone https://github.com/nicolasnazos22/credit-portfolio-default-risk.git
 2. cd credit-portfolio-default-risk/FastApiMicroservice
 3. docker build -t credit-risk-api .
