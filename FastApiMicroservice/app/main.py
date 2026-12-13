@@ -21,7 +21,7 @@ def get_scoring_service(request: Request) -> ScoringService:
 ScoringServiceDep: TypeAlias = Annotated[ScoringService, Depends(get_scoring_service)]
 @app.post("/calcular", response_model=CreditRiskResponse)
 def calcular(payload_cliente: CreditRiskRequest, servicio: ScoringServiceDep):
-    datos_dict = payload_cliente.model_dump()
+    datos_dict = payload_cliente.model_dump(mode="json")
     return servicio.predecir(datos_dict)
 def get_montecarlo_service(request: Request) -> MontecarloService:
     return request.app.state.montecarlo_service
