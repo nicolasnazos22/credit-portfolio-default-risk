@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from hypothesis import given, assume, strategies as st, settings
 
-from app.services.Risk_classifier import RiskClassifier
+from app.services.src.Risk_classifier import RiskClassifier
 from app.domain.schemas import EtiquetaRiesgo
 
 
