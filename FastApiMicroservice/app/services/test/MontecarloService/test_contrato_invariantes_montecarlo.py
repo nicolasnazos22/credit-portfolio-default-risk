@@ -21,7 +21,7 @@ def test_resultado_respeta_bounds_y_cantidad_de_simulaciones(caso):
 
     assert 0 <= resp.var_95 <= cantidad_prestamos
     assert 0 <= resp.cvar_95 <= cantidad_prestamos
-    assert resp.simulaciones == caso.escenarios
+    assert resp.cantidad_simulaciones == caso.escenarios
 
 
 @settings(max_examples=30, deadline=None)
@@ -94,4 +94,4 @@ def test_acepta_cantidad_de_escenarios_de_produccion():
         10_000,
     )
 
-    assert resp.simulaciones == 10_000
+    assert resp.cantidad_simulaciones == 10_000
