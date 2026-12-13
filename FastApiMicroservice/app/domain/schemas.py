@@ -1,21 +1,21 @@
 from pydantic import BaseModel, Field, model_validator
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Literal
 from datetime import datetime
 #tipos enum primero:
-class HomeOwnership(str, Enum):
+class HomeOwnership(StrEnum):
     RENT = "RENT"
     OWN = "OWN"
     MORTGAGE = "MORTGAGE"
     OTHER = "OTHER"
-class LoanIntent(str, Enum):
+class LoanIntent(StrEnum):
     PERSONAL = "PERSONAL"
     EDUCATION = "EDUCATION"
     HOMEIMPROVEMENT = "HOMEIMPROVEMENT"
     DEBTCONSOLIDATION = "DEBTCONSOLIDATION"
     MEDICAL = "MEDICAL"
     VENTURE = "VENTURE"
-class LoanGrade(str, Enum):
+class LoanGrade(StrEnum):
     A = "A"
     B = "B"
     C = "C"
@@ -23,10 +23,10 @@ class LoanGrade(str, Enum):
     E = "E"
     F = "F"
     G = "G"
-class CbDefaultOnFile(str, Enum):
+class CbDefaultOnFile(StrEnum):
     Y = "Y"
     N = "N"
-class EtiquetaRiesgo(str, Enum):
+class EtiquetaRiesgo(StrEnum):
     BAJA = "BAJA"
     MEDIA = "MEDIA"
     ALTA = "ALTA"
