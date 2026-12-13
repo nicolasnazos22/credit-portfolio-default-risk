@@ -2,7 +2,7 @@ from dataclasses import dataclass
 import numpy as np
 
 @dataclass(frozen=True)
-class portfolioEscenario:
+class PortfolioEscenario:
     probabilidades: list[float]
     escenarios: int
 
