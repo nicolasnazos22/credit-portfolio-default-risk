@@ -1,15 +1,3 @@
-"""
-Tests de RiskClassifier: unitarios de borde + property-based (invariantes de contrato).
-
-RiskClassifier es un dataclass frozen que solo accede a `self.configuracion.umbral_*`
-por atributo (duck typing) -- no valida `isinstance(configuracion, RiskConfig)` en
-runtime, ni valida que los umbrales tengan sentido entre sí. Por eso estos tests usan
-un doble liviano (_FakeRiskConfig) en vez de la RiskConfig real: así se ejercita el
-contrato real del clasificador sin acoplarse a cómo se construye RiskConfig en el
-proyecto (no fue provista). Si RiskConfig termina validando sus campos en
-__post_init__, reemplazar el doble por la clase real en los tests que generan
-configuraciones inválidas a propósito.
-"""
 import math
 from dataclasses import dataclass
 
@@ -31,15 +19,7 @@ _RANK = {EtiquetaRiesgo.BAJA: 0, EtiquetaRiesgo.MEDIA: 1, EtiquetaRiesgo.ALTA: 2
 _finito = dict(allow_nan=False, allow_infinity=False)
 _probas = st.floats(min_value=0.0, max_value=1.0, **_finito)
 _umbrales = st.floats(min_value=0.0, max_value=1.0, **_finito)
-# floats sin acotar a [0,1]: proba y umbral son *conceptualmente* probabilidades,
-# pero nada en el código las fuerza a estarlo -- vale la pena probar el contrato
-# también fuera de ese rango.
 _floats_libres = st.floats(min_value=-1e6, max_value=1e6, **_finito)
-
-
-# ---------------------------------------------------------------------------
-# Unit tests: comportamiento exacto en los bordes de cada umbral
-# ---------------------------------------------------------------------------
 
 class TestDecisionBinariaBordes:
     def _clf(self, umbral_decision=0.5):
@@ -110,11 +90,6 @@ def test_decision_binaria_es_monotona(umbral, proba1, proba2):
 @settings(max_examples=300)
 @given(umbral_bajo=_floats_libres, umbral_medio=_floats_libres, proba1=_floats_libres, proba2=_floats_libres)
 def test_clasificar_riesgo_es_monotona_incluso_con_config_invalida(umbral_bajo, umbral_medio, proba1, proba2):
-    """Propiedad más fuerte de lo que el nombre del método promete: la estructura
-    if/elif/else hace que clasificar_riesgo termine siendo monótona en proba
-    *sin importar* si umbral_bajo <= umbral_medio o no (ver test de abajo sobre
-    qué se rompe realmente con umbrales invertidos: no es la monotonicidad,
-    es que MEDIA se vuelve inalcanzable)."""
     assume(proba1 <= proba2)
     clf = RiskClassifier(_FakeRiskConfig(umbral_decision=0.5, umbral_bajo=umbral_bajo, umbral_medio=umbral_medio))
     r1 = clf.clasificar_riesgo(proba1)
