@@ -1,7 +1,6 @@
 import numpy as np
 
-from app.services.src import MontecarloService
-
+from app.services.src.MontecarloService import MontecarloService
 
 def test_todas_probabilidades_cero_nunca_da_default():
     resp = MontecarloService(
