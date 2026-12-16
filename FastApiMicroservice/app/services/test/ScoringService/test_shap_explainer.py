@@ -1,26 +1,3 @@
-"""
-Tests de ShapTreeExplainer.
-
-Dos focos, porque hay dos contratos distintos y uno de ellos es frágil:
-
-1. Selección de top-k features por impacto absoluto (`calcular_impacto`): esto es
-   puramente algorítmico y se presta bien a property-based testing sobre vectores
-   de impacto arbitrarios.
-
-2. El `match valores_shap: case [_, clase_positiva]: ... case _: ...`: esto intenta
-   distinguir "lista de 2 arrays, uno por clase, típico de shap viejo en clasificación
-   binaria" de "un solo array de salida". El pattern matching estructural de Python
-   NO trata un `numpy.ndarray` como sequence pattern (no es instancia registrada de
-   `collections.abc.Sequence`), así que el `case [_, clase_positiva]` **solo puede
-   matchear si `valores_shap` es una lista/tupla de Python**, nunca un ndarray, sin
-   importar su shape. Esto se verificó empíricamente (ver más abajo) y se deja
-   como test de caracterización porque versiones nuevas de shap devuelven un único
-   ndarray (n_clases, n_muestras, n_features) para clasificación binaria en vez de
-   una lista de 2 arrays -- si eso pasara acá, el código cae siempre a la rama
-   `case _`, y con un ndarray de shape (2, 1, n) eso produce un impacto de forma
-   equivocada que después revienta en `pd.Series`. Este es un riesgo real de
-   incompatibilidad de versión de shap, no un caso de borde inventado.
-"""
 from dataclasses import dataclass
 
 import numpy as np
