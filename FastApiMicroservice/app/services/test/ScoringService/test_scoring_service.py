@@ -17,7 +17,7 @@ y es lo que lo hace testeable sin levantar el modelo real.
 
 CreditRiskResponse SÍ está importada y usada directamente (no inyectada) dentro de
 ScoringService, así que para aislar la orquestación se la mockea vía monkeypatch en
-el propio módulo `app.services.ScoringService`, sin depender de su implementación real.
+el propio módulo sin depender de su implementación real.
 """
 from unittest.mock import MagicMock
 
