@@ -1,7 +1,7 @@
 import numpy as np
 from hypothesis import given, settings
 
-from app.domain.services import MontecarloService
+from app.services.src.MontecarloService import MontecarloService
 
 from .fakes import FakeRng
 from .strategies import par_monotonico, portfolio_escenario
